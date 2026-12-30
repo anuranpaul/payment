@@ -2,21 +2,17 @@
 package com.eigen.payment.dto;
 
 import lombok.Data;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import java.math.BigDecimal;
-
-import lombok.Data;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
 @Data
 public class PaymentRequest {
 
-    private String transactionId; // For idempotency
+    @Size(max = 128, message = "Transaction ID must be at most 128 characters")
+    private String transactionId;
 
     @NotBlank(message = "Card number is required")
+    @Pattern(regexp = "[0-9]{13,19}", message = "Card number must contain 13 to 19 digits")
     @Size(min = 13, max = 19, message = "Card number must be between 13 and 19 digits")
     private String cardNumber;
 
@@ -33,6 +29,7 @@ public class PaymentRequest {
     private Integer expiryYear;
 
     @NotBlank(message = "CVV is required")
+    @Pattern(regexp = "[0-9]{3,4}", message = "CVV must be 3 or 4 digits")
     @Size(min = 3, max = 4, message = "CVV must be 3 or 4 digits")
     private String cvv;
 
