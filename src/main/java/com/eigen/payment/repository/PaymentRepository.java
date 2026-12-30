@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, String> {
@@ -20,4 +21,6 @@ public interface PaymentRepository extends JpaRepository<Payment, String> {
 
     @Query("SELECT p FROM Payment p WHERE p.merchantId = :merchantId ORDER BY p.createdAt DESC")
     List<Payment> findByMerchantIdOrderByCreatedAtDesc(@Param("merchantId") String merchantId);
+
+    List<Payment> findByStatusAndUpdatedAtBefore(Payment.PaymentStatus status, LocalDateTime cutoff);
 }

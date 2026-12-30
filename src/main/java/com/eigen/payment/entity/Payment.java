@@ -13,7 +13,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "payments")
+@Table(name = "payments", uniqueConstraints = @UniqueConstraint(name = "uk_payments_transaction_reference", columnNames = "transaction_reference"), indexes = {
+        @Index(name = "idx_payments_status_created_at", columnList = "status, created_at"),
+        @Index(name = "idx_payments_merchant_created_at", columnList = "merchant_id, created_at")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -52,7 +55,11 @@ public class Payment {
     @Column(name = "status", nullable = false)
     private PaymentStatus status;
 
-    @Column(name = "transaction_reference")
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
+    @Column(name = "transaction_reference", unique = true, length = 128)
     private String transactionReference;
 
     @CreationTimestamp
@@ -71,5 +78,21 @@ public class Payment {
         CANCELLED,
         SETTLEMENT_PENDING,
         SETTLED
+    }
+
+    public void transitionTo(PaymentStatus next) {
+        boolean allowed = switch (status) {
+            case INITIATED -> next == PaymentStatus.PROCESSING || next == PaymentStatus.FAILED || next == PaymentStatus.CANCELLED;
+            case PROCESSING -> next == PaymentStatus.COMPLETED || next == PaymentStatus.FAILED;
+            case COMPLETED -> next == PaymentStatus.SETTLEMENT_PENDING || next == PaymentStatus.FAILED;
+            case SETTLEMENT_PENDING -> next == PaymentStatus.SETTLED || next == PaymentStatus.FAILED;
+            case FAILED, CANCELLED, SETTLED -> false;
+        };
+        if (!allowed) throw new IllegalStateException("Invalid payment status transition");
+        status = next;
+    }
+
+    public void setStatus(PaymentStatus next) {
+        transitionTo(next);
     }
 }
